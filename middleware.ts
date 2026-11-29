@@ -22,18 +22,14 @@ function getPathLocale(pathname: string): Locale | null {
 export function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
 
-  // Skip internal paths / files.
+  // Skip internal paths / files. (sitemap/robots/verification also stay out of the matcher below.)
   if (
     pathname.startsWith("/_next") ||
     pathname.startsWith("/api") ||
     pathname.startsWith("/admin") ||
     pathname.startsWith("/images") ||
     pathname.startsWith("/video") ||
-    pathname.startsWith("/favicon") ||
-    pathname.startsWith("/robots.txt") ||
-    pathname.startsWith("/sitemap.xml") ||
-    pathname === "/llms.txt" ||
-    /^\/google[\w-]+\.html$/i.test(pathname)
+    pathname.startsWith("/favicon")
   ) {
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set("x-gola-locale", "en");
@@ -73,6 +69,9 @@ export function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|mp4|webm)$).*)"]
+  // Keep sitemap/robots/verification out of middleware entirely — GSC often fails when they pass through it.
+  matcher: [
+    "/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|llms.txt|google[^/]+\\.html|.*\\.(?:png|jpg|jpeg|gif|webp|svg|ico|css|js|map|mp4|webm)$).*)"
+  ]
 };
 
