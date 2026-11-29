@@ -54,9 +54,6 @@ export const metadata: Metadata = {
   creator: "Gola Handcrafted",
   publisher: "Gola Handcrafted",
   category: "fashion accessories",
-  alternates: {
-    canonical: "/"
-  },
   openGraph: {
     title: shareTitle,
     description: shareDescription,
@@ -95,7 +92,8 @@ export const metadata: Metadata = {
   manifest: "/images/site.webmanifest"
 };
 
-// TODO: Add Google Search Console and Bing Webmaster verification tokens when available.
+// Google Search Console HTML-file verification: /google75d3aea5f75c75c9.html
+// TODO: Add Bing Webmaster verification when available.
 // TODO: Add public business email, location, and social profile links when available.
 const organizationJsonLd = {
   "@context": "https://schema.org",
@@ -111,14 +109,14 @@ const organizationJsonLd = {
       contactType: "customer service",
       telephone: "+359887509906",
       areaServed: "EU",
-      availableLanguage: "en"
+      availableLanguage: ["en", "bg"]
     },
     {
       "@type": "ContactPoint",
       contactType: "customer service",
       telephone: "+359887297480",
       areaServed: "EU",
-      availableLanguage: "en"
+      availableLanguage: ["en", "bg"]
     }
   ]
 };
@@ -132,7 +130,7 @@ const websiteJsonLd = {
   publisher: {
     "@id": `${siteUrl}/#organization`
   },
-  inLanguage: "en"
+  inLanguage: ["en", "bg"]
 };
 
 function documentLocale(): "en" | "bg" {

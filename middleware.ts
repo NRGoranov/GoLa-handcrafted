@@ -32,7 +32,8 @@ export function middleware(request: NextRequest) {
     pathname.startsWith("/favicon") ||
     pathname.startsWith("/robots.txt") ||
     pathname.startsWith("/sitemap.xml") ||
-    pathname === "/llms.txt"
+    pathname === "/llms.txt" ||
+    /^\/google[\w-]+\.html$/i.test(pathname)
   ) {
     const requestHeaders = new Headers(request.headers);
     requestHeaders.set("x-gola-locale", "en");

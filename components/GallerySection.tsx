@@ -59,8 +59,8 @@ function CloseGalleryButton({
   );
 }
 
-function galleryAlt(copy: GalleryCopy, index: number) {
-  return copy.imageAlt.replace("{n}", String(index + 1));
+function galleryAlt(copy: GalleryCopy, label: string, index: number) {
+  return copy.imageAlt.replace("{label}", label).replace("{n}", String(index + 1));
 }
 
 function GalleryTile({
@@ -100,12 +100,14 @@ function GalleryTile({
 
 function GalleryGrid({
   images,
+  alts,
   copy,
   onSelectImage,
   previewMode = false,
   indexOffset = 0
 }: {
   images: readonly string[];
+  alts: readonly string[];
   copy: GalleryCopy;
   onSelectImage: (index: number) => void;
   previewMode?: boolean;
@@ -118,7 +120,7 @@ function GalleryGrid({
         const tile = (
           <GalleryTile
             src={src}
-            alt={galleryAlt(copy, globalIndex)}
+            alt={alts[index] ?? ""}
             ariaLabel={
               previewMode
                 ? copy.openGallery
@@ -170,6 +172,7 @@ function GalleryGroupedGrid({
             <ul className="grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4 lg:gap-4">
               <GalleryGrid
                 images={group.images}
+                alts={group.images.map((_, imageIndex) => galleryAlt(copy, group.label, imageIndex))}
                 copy={copy}
                 indexOffset={startIndex}
                 onSelectImage={onSelectImage}
@@ -542,6 +545,9 @@ export default function GallerySection({
   containedModal?: boolean;
 }) {
   const images = flattenGalleryImages(groups);
+  const alts = groups.flatMap((group) =>
+    group.images.map((_, index) => galleryAlt(copy, group.label, index))
+  );
   const reduceMotion = useReducedMotion();
   const [open, setOpen] = useState(false);
   const [focusedIndex, setFocusedIndex] = useState<number | null>(null);
@@ -679,6 +685,7 @@ export default function GallerySection({
           <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
             <GalleryGrid
               images={previewImages}
+              alts={alts.slice(0, previewImages.length)}
               copy={copy}
               previewMode
               onSelectImage={() => openGalleryGrid()}
@@ -756,7 +763,7 @@ export default function GallerySection({
                     >
                       <GalleryFocusedView
                         src={focusedSrc}
-                        alt={galleryAlt(copy, focusedIndex)}
+                        alt={focusedIndex !== null ? (alts[focusedIndex] ?? "") : ""}
                         copy={copy}
                         onBack={backToGrid}
                         onPrevious={focusPreviousImage}

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import HomePageMain from "@/components/HomePageMain";
 import Footer from "@/components/Footer";
@@ -8,7 +9,7 @@ import { buildHomepageNavLinks } from "@/lib/content/homepage-nav-links";
 import { getResolvedHomepageLayout } from "@/lib/content/homepage-layout-store";
 import { listSections } from "@/lib/content/sections-store";
 import { getBuiltinSectionImageUrl, getSiteCopy } from "@/lib/content/resolve-site-copy";
-import { getCopy, isLocale, type Locale } from "@/lib/i18n";
+import { getCopy, isLocale } from "@/lib/i18n";
 import { pricesIncludeVat } from "@/lib/legal/operator";
 import { isGiftBox } from "@/lib/products";
 import { productRecordToProduct } from "@/lib/products/map-product";
@@ -24,17 +25,14 @@ export function generateStaticParams() {
   return [{ locale: "en" }, { locale: "bg" }];
 }
 
-function resolveLocale(value: string): Locale {
-  return isLocale(value) ? value : "en";
-}
-
 export async function generateMetadata({
   params
 }: {
   params: Promise<{ locale: string }>;
 }): Promise<Metadata> {
   const { locale: rawLocale } = await params;
-  const locale = resolveLocale(rawLocale);
+  if (!isLocale(rawLocale)) notFound();
+  const locale = rawLocale;
   const copy = getCopy(locale);
 
   return {
@@ -70,7 +68,8 @@ export default async function HomePage({
   params: Promise<{ locale: string }>;
 }) {
   const { locale: rawLocale } = await params;
-  const locale = resolveLocale(rawLocale);
+  if (!isLocale(rawLocale)) notFound();
+  const locale = rawLocale;
   const [copy, craftsmanshipImageUrl, homepageLayout, galleryGroups] = await Promise.all([
     getSiteCopy(locale),
     getBuiltinSectionImageUrl("craftsmanship"),

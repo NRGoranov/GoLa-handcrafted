@@ -54,7 +54,10 @@ export default function CmsImage({
         src={normalizedSrc}
         alt={alt}
         className={remoteClass}
+        width={fill ? 800 : undefined}
+        height={fill ? 1000 : undefined}
         loading={priority ? "eager" : loading}
+        decoding="async"
         onError={onError}
       />
     );

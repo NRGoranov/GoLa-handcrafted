@@ -3,6 +3,7 @@ import { formatEur } from "@/lib/legal/pricing";
 import type { Locale } from "@/lib/i18n";
 import { intrinsicContainMaxStyle, intrinsicSizesProductCard } from "@/lib/intrinsicImages";
 import { type Product, isGiftBox } from "@/lib/products";
+import { isMainCollectionHandbag } from "@/lib/products/product-placement";
 
 type ProductCardProps = {
   product: Product;
@@ -33,7 +34,9 @@ export default function ProductCard({ product, summary, onView, copy, locale }: 
           alt={
             isGiftBox(product)
               ? `${product.name} — handmade wooden packaging`
-              : `${product.name} handcrafted bag`
+              : isMainCollectionHandbag(product)
+                ? `${product.name} handcrafted wooden and leather handbag`
+                : product.name
           }
           fill
           className="object-cover"

@@ -41,6 +41,16 @@ const nextConfig = {
   },
   async headers() {
     return [{ source: "/:path*", headers: securityHeaders }];
+  },
+  async redirects() {
+    return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "gola-handcrafted.eu" }],
+        destination: "https://www.gola-handcrafted.eu/:path*",
+        permanent: true
+      }
+    ];
   }
 };
 

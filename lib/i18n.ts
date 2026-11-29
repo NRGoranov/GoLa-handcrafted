@@ -291,7 +291,7 @@ const dictionary: Record<Locale, SiteCopy> = {
       description:
         "Handcrafted premium bags, gift boxes, and finishing details—open the gallery to browse every piece.",
       sectionAria: "Photo gallery",
-      imageAlt: "Gola Handcrafted gallery image {n}",
+      imageAlt: "{label}, photo {n}",
       viewAll: "View full gallery",
       viewImage: "View gallery image {n}",
       openGallery: "Open gallery",
@@ -570,7 +570,7 @@ const dictionary: Record<Locale, SiteCopy> = {
       description:
         "Ръчно изработени премиум чанти, кутии и детайли — отвори галерията, за да разгледаш всяко изделие.",
       sectionAria: "Фотогалерия",
-      imageAlt: "Снимка {n} от галерията на Gola Handcrafted",
+      imageAlt: "{label}, снимка {n}",
       viewAll: "Виж цялата галерия",
       viewImage: "Виж снимка {n} от галерията",
       openGallery: "Отвори галерията",
