@@ -13,3 +13,8 @@ npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
+
+# Generated assembly derivatives (recreated by npm run media:prepare)
+/public/video/assembly-*-v1.mp4
+/public/video/assembly-*-v1.webp
+/public/video/.tmp-assembly-*

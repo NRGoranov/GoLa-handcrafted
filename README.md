@@ -66,3 +66,9 @@ Recommended approach:
 - `npm run start` - run production server
 - `npm run lint` - run lint checks
 - `npm run typecheck` - run TypeScript checks
+
+## Assembly media performance
+
+The checked-in original is the source master, not the browser playback asset. `npm run media:prepare` generates two 24 fps, seek-oriented H.264 variants and first/last-frame WebP posters. `prebuild` and `predev` invoke it; generated files are intentionally ignored. Linux/Windows x64 and macOS binaries are pinned as optional dependencies; other platforms can set `FFMPEG_PATH` to an installed FFmpeg. No video transcoding runs in a request or in a browser. Source: 1924×1076, 241 frames, 10.041667 s, 31,250,167 bytes. Reference encodes measured desktop 1440×806, 5,704,410 bytes, GOP 4, SSIM 0.989649; portrait phone 540×960, 2,605,835 bytes, GOP 6, SSIM 0.984194 relative to the resized/cropped master. The mobile crop uses the same centered portrait framing. Landscape phones and tablets use the landscape encode. The first poster renders independently of video readiness. Reduced motion and studio previews use the final still.
+
+The hero coalesces scroll updates into one animation frame, caches geometry, queues only the most recent seek, paints completed frames before seeking again, caps mobile canvas resolution and changes mobile pin styles only at boundaries. Device and browser testing is still required: cold/warm caches, fast/reverse scroll, portrait/landscape, iOS Safari, Android Chrome, gallery/modal and navigation. The data-assembly-ready and data-assembly-frame attributes are diagnostic only. GSAP still enhances desktop page scroll; touch and reduced motion stay native.

@@ -1,25 +1,17 @@
 "use client";
 
+import Image from "next/image";
 import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
-/** Every frame is a keyframe so scroll can show the next picture immediately. */
-const VIDEO_SRC = "/video/gola-assembly-scrub.mp4";
+const DESKTOP_SRC = "/video/assembly-desktop-v1.mp4";
+const MOBILE_SRC = "/video/assembly-mobile-v1.mp4";
+const POSTER = "/video/assembly-first-v1.webp";
+const FINAL_POSTER = "/video/assembly-last-v1.webp";
 const FRAME_RATE = 24;
-
-/** ~60vh of scroll per second of picture, plus one viewport. */
-function trackUnits(seconds: number) {
-  return Math.round(Math.min(900, Math.max(220, 100 + seconds * 60)));
-}
-
-function trackForDuration(seconds: number) {
-  return `${trackUnits(seconds)}svh`;
-}
-
-/** Pixel length, frozen so the phone browser bar cannot resize the sequence. */
-function trackPixels(seconds: number, viewport: number) {
-  return Math.round((trackUnits(seconds) / 100) * viewport);
-}
+const FRAME_COUNT = 241;
+const DURATION = FRAME_COUNT / FRAME_RATE;
+const TRACK_UNITS = Math.round(Math.min(900, Math.max(220, 100 + DURATION * 60)));
 
 type HeroCopy = {
   imageAlt: string;
@@ -29,42 +21,9 @@ type HeroCopy = {
   ctaSecondary: string;
 };
 
-function sectionProgress(section: HTMLElement, viewport: number) {
-  const scrollable = section.offsetHeight - viewport;
-  if (scrollable <= 0) return 0;
-  const top = section.getBoundingClientRect().top + window.scrollY;
-  const passed = Math.min(Math.max(window.scrollY - top, 0), scrollable);
-  return passed / scrollable;
-}
-
 function frameTime(progress: number, duration: number) {
-  const frame = 1 / FRAME_RATE;
-  const last = Math.max(0, duration - frame);
-  const raw = Math.min(last, Math.max(0, progress * duration));
-  return Math.round(raw / frame) * frame;
-}
-
-/** Phones will not paint a paused video while it is pinned, so the frame is drawn instead. */
-function phonePlayback() {
-  return window.matchMedia("(pointer: coarse)").matches;
-}
-
-function paintFrame(video: HTMLVideoElement, canvas: HTMLCanvasElement) {
-  const rect = canvas.getBoundingClientRect();
-  if (rect.width < 2 || rect.height < 2 || !video.videoWidth) return;
-  const dpr = Math.min(window.devicePixelRatio || 1, 2);
-  const width = Math.round(rect.width * dpr);
-  const height = Math.round(rect.height * dpr);
-  if (canvas.width !== width || canvas.height !== height) {
-    canvas.width = width;
-    canvas.height = height;
-  }
-  const context = canvas.getContext("2d");
-  if (!context) return;
-  const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
-  const drawWidth = video.videoWidth * scale;
-  const drawHeight = video.videoHeight * scale;
-  context.drawImage(video, (width - drawWidth) / 2, (height - drawHeight) / 2, drawWidth, drawHeight);
+  const maxFrame = Math.max(0, Math.round(duration * FRAME_RATE) - 1);
+  return Math.min(maxFrame, Math.max(0, Math.round(progress * maxFrame))) / FRAME_RATE;
 }
 
 export default function Hero({ copy }: { copy: HeroCopy }) {
@@ -75,203 +34,275 @@ export default function Hero({ copy }: { copy: HeroCopy }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const viewportRef = useRef(0);
   const widthRef = useRef(0);
-  const pinnedRef = useRef(true);
   const [compact, setCompact] = useState(false);
   const [phone, setPhone] = useState(false);
-  const reduceMotion = useReducedMotion();
+  const [source, setSource] = useState<string>();
   const [ready, setReady] = useState(false);
-  const [track, setTrack] = useState("700svh");
+  const [failed, setFailed] = useState(false);
+  const [track, setTrack] = useState(TRACK_UNITS + "svh");
+  const reduceMotion = useReducedMotion();
+  const scrubbing = !compact && !failed;
 
   useEffect(() => {
     const section = sectionRef.current;
-    const embedded = Boolean(
-      section?.closest(".studio-preview-screen-inner, .studio-preview-card")
-    );
+    const embedded = Boolean(section?.closest(".studio-preview-screen-inner, .studio-preview-card"));
     const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    const applyCompact = () => setCompact(embedded || motionQuery.matches);
-    applyCompact();
-    viewportRef.current = window.visualViewport?.height || window.innerHeight;
-    widthRef.current = window.innerWidth;
-    setPhone(phonePlayback());
-    motionQuery.addEventListener("change", applyCompact);
-    return () => motionQuery.removeEventListener("change", applyCompact);
+    const coarse = window.matchMedia("(pointer: coarse)");
+    // The portrait encode uses the same center framing as object-cover on a narrow phone.
+    // Wide tablets and landscape phones keep the landscape composition.
+    const portrait = window.matchMedia("(pointer: coarse) and (max-width: 600px) and (orientation: portrait)");
+    const configure = () => {
+      const still = embedded || motionQuery.matches;
+      const isPhone = coarse.matches;
+      const width = window.innerWidth;
+      if (!viewportRef.current || Math.abs(width - widthRef.current) > 40 || !isPhone) {
+        viewportRef.current = window.visualViewport?.height || window.innerHeight;
+        widthRef.current = width;
+      }
+      setCompact(still);
+      setPhone(isPhone);
+      setSource(still ? undefined : portrait.matches ? MOBILE_SRC : DESKTOP_SRC);
+      setTrack(isPhone ? Math.round(TRACK_UNITS * viewportRef.current / 100) + "px" : TRACK_UNITS + "svh");
+    };
+    configure();
+    motionQuery.addEventListener("change", configure);
+    coarse.addEventListener("change", configure);
+    portrait.addEventListener("change", configure);
+    window.addEventListener("resize", configure);
+    return () => {
+      motionQuery.removeEventListener("change", configure);
+      coarse.removeEventListener("change", configure);
+      portrait.removeEventListener("change", configure);
+      window.removeEventListener("resize", configure);
+    };
   }, []);
 
   useEffect(() => {
-    const video = videoRef.current;
-    if (!video) return;
-    let cancelled = false;
-    let primed = false;
-
-    const show = () => {
-      if (cancelled) return;
-      if (Number.isFinite(video.duration) && video.duration > 0) {
-        if (phonePlayback()) {
-          const view = viewportRef.current || window.visualViewport?.height || window.innerHeight;
-          viewportRef.current = view;
-          setTrack(`${trackPixels(video.duration, view)}px`);
-        } else {
-          setTrack(trackForDuration(video.duration));
-        }
-        if (compact) video.currentTime = Math.max(0, video.duration - 1 / FRAME_RATE);
-      }
-      setReady(true);
-      const canvas = canvasRef.current;
-      if (canvas) paintFrame(video, canvas);
-    };
-
-    const prime = () => {
-      if (primed || cancelled) return;
-      primed = true;
-      video.muted = true;
-      const attempt = video.play();
-      if (!attempt) {
-        show();
-        return;
-      }
-      attempt
-        .then(() => {
-          video.pause();
-          show();
-        })
-        .catch(() => {
-          primed = false;
-          show();
-        });
-    };
-
-    if (video.readyState >= 1) prime();
-    video.addEventListener("loadedmetadata", prime);
-    video.addEventListener("loadeddata", show);
-    window.addEventListener("touchstart", prime, { passive: true });
-    return () => {
-      cancelled = true;
-      video.removeEventListener("loadedmetadata", prime);
-      video.removeEventListener("loadeddata", show);
-      window.removeEventListener("touchstart", prime);
-    };
-  }, [compact]);
+    setReady(false);
+    setFailed(false);
+  }, [source]);
 
   useEffect(() => {
-    if (compact || !ready) return;
+    if (!scrubbing || !source) return;
     const section = sectionRef.current;
+    const stage = stageRef.current;
     const video = videoRef.current;
-    if (!section || !video) return;
+    const canvas = canvasRef.current;
+    if (!section || !stage || !video || !canvas) return;
 
-    let frame = 0;
-    const targetRef = { current: 0 };
+    let disposed = false;
+    let visible = false;
+    let raf = 0;
+    let videoCallback = 0;
+    let target = 0;
+    let top = 0;
+    let scrollable = 0;
+    let viewport = 0;
+    let pin = "";
+    let pinHeight = 0;
+    let lastProgress = -1;
+    let lastPainted = -1;
+    let canvasWidth = 0;
+    let canvasHeight = 0;
+    let priming = false;
+    let primed = false;
+    const context = phone ? canvas.getContext("2d", { alpha: false }) : null;
 
-    const paint = () => {
-      const canvas = canvasRef.current;
-      if (canvas) paintFrame(video, canvas);
-    };
+    // Layout reads run only on size changes, not on every scroll event.
+    function measure() {
+      if (disposed || !section) return;
+      viewport = phone ? viewportRef.current || window.innerHeight : window.innerHeight;
+      top = section.getBoundingClientRect().top + window.scrollY;
+      scrollable = Math.max(0, section.offsetHeight - viewport);
+    }
 
-    const seek = () => {
-      if (!Number.isFinite(video.duration)) return;
-      const target = targetRef.current;
-      if (Math.abs(video.currentTime - target) < 1 / FRAME_RATE) {
+    function measureCanvas() {
+      if (!phone || !canvas || !context || disposed) return;
+      const width = canvas.clientWidth;
+      const height = canvas.clientHeight;
+      if (width < 2 || height < 2) return;
+      // Cap the backing store: a 3x-DPR phone does not need millions of pixels per decoded frame.
+      const dpr = Math.min(window.devicePixelRatio || 1, 1.5, Math.sqrt(900000 / (width * height)));
+      const w = Math.max(1, Math.round(width * dpr));
+      const h = Math.max(1, Math.round(height * dpr));
+      if (w === canvasWidth && h === canvasHeight) return;
+      canvasWidth = w;
+      canvasHeight = h;
+      // Only resize the backing store immediately before a decoded frame can be drawn.
+      lastPainted = -1;
+      paint();
+    }
+
+    function paint() {
+      if (disposed || !video || !canvas || !section || video.seeking || video.readyState < 2) return;
+      const frame = Math.round(video.currentTime * FRAME_RATE);
+      if (phone) {
+        if (!context || !canvasWidth || !canvasHeight || !video.videoWidth || frame === lastPainted) return;
+        if (canvas.width !== canvasWidth || canvas.height !== canvasHeight) {
+          canvas.width = canvasWidth;
+          canvas.height = canvasHeight;
+        }
+        const scale = Math.max(canvasWidth / video.videoWidth, canvasHeight / video.videoHeight);
+        const w = video.videoWidth * scale;
+        const h = video.videoHeight * scale;
+        try {
+          context.drawImage(video, (canvasWidth - w) / 2, (canvasHeight - h) / 2, w, h);
+        } catch {
+          return; // A decoder frame is not yet available; keep the previous image.
+        }
+      } else if (frame === lastPainted) {
+        return;
+      }
+      lastPainted = frame;
+      section.dataset.assemblyFrame = String(frame);
+      if (!visible) {
+        visible = true;
+        setReady(true);
+      }
+    }
+
+    function seekLatest() {
+      if (disposed || !video || priming || !Number.isFinite(video.duration) || video.duration <= 0 || video.seeking) return;
+      // At most one asynchronous seek is active. Always keep the latest scroll target.
+      if (Math.abs(video.currentTime - target) < 0.5 / FRAME_RATE) {
         paint();
         return;
       }
-      if (video.seeking) return;
-      video.currentTime = target;
-    };
-
-    const apply = () => {
-      frame = 0;
-      const viewport = phonePlayback()
-        ? viewportRef.current || window.innerHeight
-        : window.innerHeight;
-      const progress = sectionProgress(section, viewport);
-      targetRef.current = frameTime(progress, video.duration);
-      if (playheadRef.current) {
-        playheadRef.current.style.width = `${progress * 100}%`;
+      try {
+        video.currentTime = target;
+      } catch {
+        // Metadata or the seekable range may not be ready yet. Media events retry.
       }
-      seek();
-    };
+    }
 
-    const onScroll = () => {
-      if (frame) return;
-      frame = window.requestAnimationFrame(apply);
-    };
-
-    apply();
-    video.addEventListener("seeked", seek);
-    window.addEventListener("scroll", onScroll, { passive: true });
-    window.addEventListener("resize", onScroll);
-    window.visualViewport?.addEventListener("resize", onScroll);
-    return () => {
-      video.removeEventListener("seeked", seek);
-      window.removeEventListener("scroll", onScroll);
-      window.removeEventListener("resize", onScroll);
-      window.visualViewport?.removeEventListener("resize", onScroll);
-      if (frame) window.cancelAnimationFrame(frame);
-    };
-  }, [compact, ready]);
-
-  useEffect(() => {
-    if (!phone || compact) return;
-    const section = sectionRef.current;
-    const stage = stageRef.current;
-    if (!section || !stage) return;
-
-    const place = () => {
-      const frozen = viewportRef.current || window.innerHeight;
-      const top = section.getBoundingClientRect().top + window.scrollY;
-      const release = top + section.offsetHeight - frozen;
-      const y = window.scrollY;
+    function place(y: number) {
+      if (!phone || !stage) return;
+      const release = top + scrollable;
+      const next = y <= top + 1 ? "start" : y < release ? "pinned" : "end";
+      if (next === pin && pinHeight === viewport) return;
+      pin = next;
+      pinHeight = viewport;
+      // Do not write six layout-affecting properties on every touch-scroll event.
       stage.style.left = "0";
       stage.style.right = "0";
       stage.style.width = "100%";
-      const pin = y > 1 && (pinnedRef.current ? y < release : y < release - 48);
-      pinnedRef.current = pin;
-      if (pin) {
-        stage.style.position = "fixed";
-        stage.style.top = "0";
-        stage.style.bottom = "0";
-        stage.style.height = "auto";
-        return;
-      }
-      stage.style.position = "absolute";
-      stage.style.height = `${frozen}px`;
-      if (y <= 1) {
-        stage.style.top = "0";
-        stage.style.bottom = "auto";
-      } else {
-        stage.style.top = "auto";
-        stage.style.bottom = "0";
-      }
-    };
+      stage.style.position = next === "pinned" ? "fixed" : "absolute";
+      stage.style.top = next === "end" ? "auto" : "0";
+      stage.style.bottom = next === "start" ? "auto" : "0";
+      stage.style.height = next === "pinned" ? "auto" : viewport + "px";
+    }
 
-    const onResize = () => {
-      const width = window.innerWidth;
-      if (Math.abs(width - widthRef.current) > 40) {
-        widthRef.current = width;
-        const view = window.visualViewport?.height || window.innerHeight;
-        viewportRef.current = view;
-        const video = videoRef.current;
-        const seconds =
-          video && Number.isFinite(video.duration) && video.duration > 0 ? video.duration : 10;
-        setTrack(`${trackPixels(seconds, view)}px`);
+    function apply() {
+      raf = 0;
+      if (disposed || !video) return;
+      const y = window.scrollY;
+      place(y);
+      const progress = scrollable > 0 ? Math.max(0, Math.min(1, (y - top) / scrollable)) : 0;
+      if (progress !== lastProgress) {
+        if (playheadRef.current) playheadRef.current.style.width = (progress * 100) + "%";
+        lastProgress = progress;
       }
-      place();
-    };
+      target = frameTime(progress, Number.isFinite(video.duration) && video.duration > 0 ? video.duration : DURATION);
+      seekLatest();
+    }
 
-    place();
-    window.addEventListener("scroll", place, { passive: true });
+    function schedule() {
+      if (!raf && !disposed) raf = window.requestAnimationFrame(apply);
+    }
+
+    function onMediaReady() {
+      // If the visitor has already scrolled, prefer the latest position to flashing frame zero.
+      schedule();
+    }
+
+    function onSeeked() {
+      // Crucial: present each decoded frame BEFORE requesting a newer position.
+      // The former code could continually seek without painting any intermediate frames.
+      paint();
+      schedule();
+    }
+
+    function onError() {
+      if (!disposed) setFailed(true);
+    }
+
+    function onResize() {
+      measure();
+      measureCanvas();
+      schedule();
+    }
+
+    function prime() {
+      // Some mobile browsers defer paused-video decoding until the first gesture.
+      // Do not autoplay the whole sequence and never prime desktop video.
+      if (!phone || !video || disposed || primed || priming || visible || video.seeking) return;
+      priming = true;
+      video.muted = true;
+      void video.play().then(() => {
+        if (disposed) return;
+        video.pause();
+        primed = true;
+      }).catch(() => {
+        // Native preload/seek still works where autoplay is disallowed.
+      }).finally(() => {
+        priming = false;
+        if (!disposed) schedule();
+      });
+    }
+
+    function decoded() {
+      if (disposed || !video) return;
+      paint();
+      if (phone && typeof video.requestVideoFrameCallback === "function") {
+        videoCallback = video.requestVideoFrameCallback(decoded);
+      }
+    }
+
+    const observer = new ResizeObserver(onResize);
+    observer.observe(section);
+    if (phone) observer.observe(canvas);
+    observer.observe(document.body);
+    video.addEventListener("loadedmetadata", onMediaReady);
+    video.addEventListener("loadeddata", onMediaReady);
+    video.addEventListener("canplay", onMediaReady);
+    video.addEventListener("seeked", onSeeked);
+    video.addEventListener("error", onError);
+    window.addEventListener("scroll", schedule, { passive: true });
     window.addEventListener("resize", onResize);
+    window.visualViewport?.addEventListener("resize", onResize);
+    window.addEventListener("touchstart", prime, { passive: true });
+    if (phone && typeof video.requestVideoFrameCallback === "function") {
+      videoCallback = video.requestVideoFrameCallback(decoded);
+    }
+    void document.fonts.ready.then(() => { if (!disposed) onResize(); });
+    measure();
+    measureCanvas();
+    apply();
     return () => {
-      window.removeEventListener("scroll", place);
+      disposed = true;
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
       window.removeEventListener("resize", onResize);
+      window.visualViewport?.removeEventListener("resize", onResize);
+      window.removeEventListener("touchstart", prime);
+      video.removeEventListener("loadedmetadata", onMediaReady);
+      video.removeEventListener("loadeddata", onMediaReady);
+      video.removeEventListener("canplay", onMediaReady);
+      video.removeEventListener("seeked", onSeeked);
+      video.removeEventListener("error", onError);
+      video.pause();
+      if (raf) window.cancelAnimationFrame(raf);
+      if (videoCallback && typeof video.cancelVideoFrameCallback === "function") video.cancelVideoFrameCallback(videoCallback);
+      for (const prop of ["left", "right", "width", "position", "top", "bottom", "height"]) stage.style.removeProperty(prop);
     };
-  }, [phone, compact, track]);
-
-  const scrubbing = !compact;
+  }, [scrubbing, source, phone]);
 
   return (
     <section
       ref={sectionRef}
       id="top"
+      data-assembly-ready={ready ? "true" : "false"}
+      data-assembly-mode={scrubbing ? (phone ? "canvas" : "video") : "still"}
       className="relative bg-ink"
       style={{ height: scrubbing ? track : undefined }}
     >
@@ -285,20 +316,32 @@ export default function Hero({ copy }: { copy: HeroCopy }) {
               : "relative min-h-[100svh] overflow-clip"
         }
       >
+        {/* The first frame is available without waiting for the video decoder. */}
+        <Image
+          src={scrubbing ? POSTER : FINAL_POSTER}
+          alt=""
+          fill
+          priority
+          unoptimized
+          sizes="100vw"
+          className="pointer-events-none object-cover"
+          aria-hidden="true"
+        />
         <video
           ref={videoRef}
-          className={`absolute inset-0 h-full w-full object-cover ${phone ? "pointer-events-none opacity-0" : ""}`}
-          style={phone ? undefined : { opacity: ready ? 1 : 0 }}
-          src={VIDEO_SRC}
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+          style={{ opacity: !phone && ready && scrubbing ? 1 : 0 }}
+          src={scrubbing ? source : undefined}
           muted
           playsInline
-          preload="auto"
+          preload={scrubbing && source ? "auto" : "none"}
           disablePictureInPicture
           aria-hidden="true"
         />
         <canvas
           ref={canvasRef}
-          className={`absolute inset-0 h-full w-full ${phone ? "opacity-100" : "pointer-events-none opacity-0"}`}
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          style={{ opacity: phone && ready && scrubbing ? 1 : 0 }}
           aria-hidden="true"
         />
 
