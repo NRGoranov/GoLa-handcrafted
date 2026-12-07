@@ -312,3 +312,6 @@ a {
     scroll-behavior: auto;
   }
 }
+
+/* GSAP controls actual document position only during an enhanced wheel gesture. */
+html.gola-wheel-smoothing { scroll-behavior: auto !important; }

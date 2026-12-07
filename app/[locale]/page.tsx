@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import Navbar from "@/components/Navbar";
+import SmoothPageScroll from "@/components/SmoothPageScroll";
 import HomePageMain from "@/components/HomePageMain";
 import Footer from "@/components/Footer";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
@@ -155,6 +156,7 @@ export default async function HomePage({
       <a href="#main-content" className="focus-ring sr-only focus:not-sr-only">
         {locale === "bg" ? "Към съдържанието" : "Skip to content"}
       </a>
+      <SmoothPageScroll />
       <Navbar copy={copy.nav} locale={locale} links={navLinks} />
       <main id="main-content">
         <HomePageMain
