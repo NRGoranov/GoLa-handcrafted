@@ -1,6 +1,7 @@
 import { getHomepageData } from "@/lib/content/homepage-data";
 import { getOperator } from "@/lib/legal/operator";
 import { legalDocs } from "@/lib/legal/copy";
+import { getLanding, landingIds } from "@/lib/landing/pages";
 import { productRecordToProduct } from "@/lib/products/map-product";
 import { isCmsCatalogProduct, isMainCollectionHandbag } from "@/lib/products/product-placement";
 
@@ -37,6 +38,9 @@ export async function GET() {
 ## Main pages
 - [Home (English)](${siteUrl}/en): collection, gift box, craftsmanship, atelier and the inquiry form
 - [Начало (български)](${siteUrl}/bg): същото съдържание на български
+
+## Product pages
+${landingIds.map((id) => `- [${getLanding(id, "en").h1}](${siteUrl}/en/${getLanding(id, "en").slug}) | [${getLanding(id, "bg").h1}](${siteUrl}/bg/${getLanding(id, "bg").slug})`).join("\n")}
 
 ## Products as published (names only; prices, sizes and options are shown on the site)
 - Handbags: ${en.handbags || "see the site"}

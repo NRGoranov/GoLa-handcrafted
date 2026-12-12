@@ -1,6 +1,7 @@
 import Link from "next/link";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 import { legalChrome, legalNav } from "@/lib/legal/copy";
+import { getLanding, landingIds, landingPath } from "@/lib/landing/pages";
 import type { Locale } from "@/lib/i18n";
 
 type FooterCopy = {
@@ -31,6 +32,11 @@ export default function Footer({ copy, locale }: { copy: FooterCopy; locale: Loc
           </p>
         </div>
         <nav aria-label={chrome.navLabel} className="flex flex-wrap gap-x-4 gap-y-2">
+          {landingIds.map((id) => (
+            <Link key={id} href={landingPath(id, locale)} className="focus-ring underline decoration-ivory/30 underline-offset-4 hover:text-ivory">
+              {getLanding(id, locale).h1.split(",")[0].split(" for ")[0]}
+            </Link>
+          ))}
           {nav.map((item) => (
             <Link
               key={item.href}
