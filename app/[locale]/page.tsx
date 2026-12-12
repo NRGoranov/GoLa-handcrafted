@@ -43,7 +43,8 @@ export async function generateMetadata({
       canonical: `/${locale}`,
       languages: {
         en: "/en",
-        bg: "/bg"
+        bg: "/bg",
+        "x-default": "/en"
       }
     },
     openGraph: {
@@ -52,6 +53,8 @@ export async function generateMetadata({
       url: `/${locale}`,
       siteName: "Gola Handcrafted",
       type: "website",
+      locale: locale === "bg" ? "bg_BG" : "en_US",
+      alternateLocale: locale === "bg" ? "en_US" : "bg_BG",
       images: [{ url: "/images/logo.png", width: 1200, height: 630, alt: "Gola Handcrafted logo" }]
     },
     twitter: {
@@ -130,6 +133,7 @@ export default async function HomePage({
         "@type": "Product",
         name: product.name,
         description: product.description,
+        brand: { "@type": "Brand", name: "Gola Handcrafted" },
         image: product.images.map((image) => `${siteUrl}${image}`),
         offers: {
           "@type": "Offer",

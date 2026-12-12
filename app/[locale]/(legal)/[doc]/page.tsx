@@ -26,7 +26,8 @@ export async function generateMetadata({
       canonical: `/${locale}/${doc}`,
       languages: {
         en: `/en/${doc}`,
-        bg: `/bg/${doc}`
+        bg: `/bg/${doc}`,
+        "x-default": `/en/${doc}`
       }
     }
   };
