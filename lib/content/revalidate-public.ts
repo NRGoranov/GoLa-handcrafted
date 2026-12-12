@@ -7,4 +7,5 @@ export function revalidatePublicHomepages() {
   revalidatePath("/");
   revalidatePath("/en");
   revalidatePath("/bg");
+  revalidatePath("/llms.txt");
 }
