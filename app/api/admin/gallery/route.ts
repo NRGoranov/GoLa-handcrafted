@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicHomepages } from "@/lib/content/revalidate-public";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
 import {
   createGalleryGroup,
@@ -41,6 +42,7 @@ export async function POST(req: Request) {
 
     if (body.action === "sync") {
       const records = await syncFilesystemGalleryImages();
+      revalidatePublicHomepages();
       return NextResponse.json({ ok: true, records, imageCount: records.reduce((t, g) => t + g.images.length, 0) });
     }
 
@@ -48,6 +50,7 @@ export async function POST(req: Request) {
       labelEn: body.labelEn ?? "New group",
       labelBg: body.labelBg ?? "Нова група"
     });
+    revalidatePublicHomepages();
     return NextResponse.json({ ok: true, group });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create gallery group.";
@@ -66,6 +69,7 @@ export async function PUT(req: Request) {
     }
 
     const records = await reorderGalleryGroups(body.groupIds);
+    revalidatePublicHomepages();
     return NextResponse.json({ ok: true, records });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to reorder gallery groups.";

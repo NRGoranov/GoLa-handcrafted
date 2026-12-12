@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicHomepages } from "@/lib/content/revalidate-public";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
 import { listProducts, seedDefaultProducts } from "@/lib/products/products-store";
 
@@ -9,6 +10,7 @@ export async function POST(req: Request) {
   try {
     const body = (await req.json().catch(() => ({}))) as { force?: boolean };
     const inserted = await seedDefaultProducts({ force: body.force === true });
+    revalidatePublicHomepages();
     const products = await listProducts({ skipSeed: true });
     return NextResponse.json({
       ok: true,

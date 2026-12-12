@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicHomepages } from "@/lib/content/revalidate-public";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
 import {
   getHomepageLayoutRecord,
@@ -29,6 +30,7 @@ export async function PUT(req: Request) {
     }
 
     const layout = await updateHomepageLayout(body.blockOrder);
+    revalidatePublicHomepages();
     return NextResponse.json({ ok: true, layout });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to save homepage layout.";

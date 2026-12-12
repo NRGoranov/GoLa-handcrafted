@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { revalidatePublicHomepages } from "@/lib/content/revalidate-public";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
 import { getBuiltinSection, updateBuiltinSection } from "@/lib/content/builtin-section-store";
 import { isBuiltinSectionKey } from "@/types/builtin-section";
@@ -43,6 +44,7 @@ export async function PUT(req: Request, { params }: { params: Promise<{ key: str
       imageUrl: body.imageUrl ?? null
     });
 
+    revalidatePublicHomepages();
     return NextResponse.json({ ok: true, section });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to save section.";

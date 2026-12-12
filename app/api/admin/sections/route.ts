@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { requireAdminApi } from "@/lib/admin/require-admin-api";
+import { revalidatePublicHomepages } from "@/lib/content/revalidate-public";
 import { registerNewCmsBlock } from "@/lib/content/homepage-layout-store";
 import {
   createSection,
@@ -37,6 +38,7 @@ export async function POST(req: Request) {
 
     const section = await createSection(formValuesToInput(parsed.data));
     await registerNewCmsBlock(section.id);
+    revalidatePublicHomepages();
     return NextResponse.json({ ok: true, section });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create section.";
@@ -56,6 +58,7 @@ export async function PUT() {
     draft.title.en = "New section";
     const section = await createSection(draft);
     await registerNewCmsBlock(section.id);
+    revalidatePublicHomepages();
     return NextResponse.json({ ok: true, section });
   } catch (error) {
     const message = error instanceof Error ? error.message : "Unable to create draft section.";

@@ -5,16 +5,12 @@ import SmoothPageScroll from "@/components/SmoothPageScroll";
 import HomePageMain from "@/components/HomePageMain";
 import Footer from "@/components/Footer";
 import ScrollToTopButton from "@/components/ScrollToTopButton";
-import { getGalleryGroupsForLocale } from "@/lib/gallery/gallery-store";
+import { getHomepageData } from "@/lib/content/homepage-data";
 import { buildHomepageNavLinks } from "@/lib/content/homepage-nav-links";
-import { getResolvedHomepageLayout } from "@/lib/content/homepage-layout-store";
-import { listSections } from "@/lib/content/sections-store";
-import { getBuiltinSectionImageUrl, getSiteCopy } from "@/lib/content/resolve-site-copy";
 import { getCopy, isLocale } from "@/lib/i18n";
 import { pricesIncludeVat } from "@/lib/legal/operator";
 import { isGiftBox } from "@/lib/products";
 import { productRecordToProduct } from "@/lib/products/map-product";
-import { listProducts } from "@/lib/products/products-store";
 import { isMainCollectionHandbag, isCmsCatalogProduct } from "@/lib/products/product-placement";
 
 const siteUrl = "https://www.gola-handcrafted.eu";
@@ -74,14 +70,8 @@ export default async function HomePage({
   const { locale: rawLocale } = await params;
   if (!isLocale(rawLocale)) notFound();
   const locale = rawLocale;
-  const [copy, craftsmanshipImageUrl, homepageLayout, galleryGroups] = await Promise.all([
-    getSiteCopy(locale),
-    getBuiltinSectionImageUrl("craftsmanship"),
-    getResolvedHomepageLayout(),
-    getGalleryGroupsForLocale(locale)
-  ]);
-  const dynamicSections = await listSections({ publishedOnly: true });
-  const productRecords = await listProducts({ publishedOnly: true });
+  const { copy, craftsmanshipImageUrl, homepageLayout, galleryGroups, dynamicSections, productRecords } =
+    await getHomepageData(locale);
   const products = productRecords.map((record) => productRecordToProduct(record, locale));
   const handbagItems = products.filter(isMainCollectionHandbag);
   const earringItems = products.filter(isCmsCatalogProduct);
