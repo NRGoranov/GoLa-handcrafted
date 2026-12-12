@@ -1,4 +1,6 @@
 "use client";
+import Link from "next/link";
+import { landingPath } from "@/lib/landing/pages";
 
 import CmsImage from "@/components/CmsImage";
 import { useCallback, useMemo, useState, type ComponentProps } from "react";
@@ -109,6 +111,9 @@ export default function GiftBoxSection({
               title={sectionCopy.title}
               description={sectionCopy.description}
             />
+            <Link href={landingPath("giftBox", locale)} className="focus-ring mb-4 inline-flex min-h-11 items-center text-sm text-ivory underline decoration-ivory/40 underline-offset-4">
+              {locale === "bg" ? "Какво включва подаръчната кутия" : "Inside the wooden gift box"}
+            </Link>
             <ul className="space-y-4 text-sm text-mist sm:text-base">
               <li>{sectionCopy.bullets[0]}</li>
               <li>{sectionCopy.bullets[1]}</li>

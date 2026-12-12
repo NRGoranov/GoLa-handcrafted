@@ -5,6 +5,8 @@ import { getLocalizedProductPreview, type Locale } from "@/lib/i18n";
 import ProductCard from "./ProductCard";
 import RevealItem from "./RevealItem";
 import SectionHeading from "./SectionHeading";
+import Link from "next/link";
+import { landingPath } from "@/lib/landing/pages";
 
 type CollectionCopy = { eyebrow: string; title: string; description: string };
 
@@ -29,6 +31,7 @@ export default function CollectionSection({
   onViewProduct: (product: Product) => void;
 }) {
   const list = items ?? [];
+  const guide = sectionId === "collection" ? "handbags" : sectionId === "jewellery" ? "earrings" : null;
   const localizedProducts = list.map((product) => {
     const preview = getLocalizedProductPreview(locale, product);
     return {
@@ -47,6 +50,11 @@ export default function CollectionSection({
         title={copy.title}
         description={copy.description}
       />
+      {guide && <Link href={landingPath(guide, locale)} className="focus-ring mb-6 inline-flex min-h-11 items-center text-sm text-ivory underline decoration-ivory/40 underline-offset-4">
+        {guide === "handbags"
+          ? locale === "bg" ? "Как да изберете дървена чанта" : "Choosing a wooden handbag"
+          : locale === "bg" ? "Разгледайте дървените обеци" : "Explore wooden earrings"}
+      </Link>}
 
       <div className="grid gap-6 md:grid-cols-3 md:[&>*:last-child:nth-child(3n+1)]:col-start-2">
         {localizedProducts.map(({ cardSummary, ...product }, index) => (
