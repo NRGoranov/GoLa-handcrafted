@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useReducedMotion } from "framer-motion";
 import { useEffect, useRef, useState } from "react";
 
 const DESKTOP_SRC = "/video/assembly-desktop-v1.mp4";
@@ -40,7 +39,6 @@ export default function Hero({ copy }: { copy: HeroCopy }) {
   const [ready, setReady] = useState(false);
   const [failed, setFailed] = useState(false);
   const [track, setTrack] = useState(TRACK_UNITS + "svh");
-  const reduceMotion = useReducedMotion();
   const scrubbing = !compact && !failed;
 
   useEffect(() => {
@@ -358,12 +356,8 @@ export default function Hero({ copy }: { copy: HeroCopy }) {
         ) : null}
 
         <div className="container-luxury relative z-10 flex h-full min-h-[100svh] flex-col justify-center pt-16">
-          <motion.div
-            initial={compact || reduceMotion ? false : { opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: compact || reduceMotion ? 0 : 0.28, ease: [0.16, 1, 0.3, 1] }}
-            className="max-w-2xl space-y-6"
-          >
+          {/* CSS slide: a script-driven fade kept the headline invisible until the page's code had run. */}
+          <div className="hero-rise max-w-2xl space-y-6">
             <h1 className="font-serif text-4xl leading-tight text-ivory sm:text-5xl md:text-6xl">
               {copy.title}
             </h1>
@@ -382,7 +376,7 @@ export default function Hero({ copy }: { copy: HeroCopy }) {
                 {copy.ctaPrimary}
               </a>
             </div>
-          </motion.div>
+          </div>
         </div>
       </div>
     </section>

@@ -29,7 +29,7 @@ export async function generateMetadata({
       title: { absolute: page.title },
       description: page.description,
       alternates: { canonical: alt(locale), languages: { en: alt("en"), bg: alt("bg"), "x-default": alt("en") } },
-      openGraph: { title: page.title, description: page.description, url: alt(locale), siteName: "Gola Handcrafted", type: "website", locale: locale === "bg" ? "bg_BG" : "en_US", alternateLocale: other === "bg" ? "bg_BG" : "en_US" }
+      openGraph: { title: page.title, description: page.description, url: alt(locale), siteName: "Gola Handcrafted", images: [{ url: "/images/logo.png", alt: "Gola Handcrafted logo" }], type: "website", locale: locale === "bg" ? "bg_BG" : "en_US", alternateLocale: other === "bg" ? "bg_BG" : "en_US" }
     };
   }
   if (!isLegalDoc(doc)) return { title: "Legal" };

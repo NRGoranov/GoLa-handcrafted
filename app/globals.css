@@ -315,3 +315,16 @@ a {
 
 /* GSAP controls actual document position only during an enhanced wheel gesture. */
 html.gola-wheel-smoothing { scroll-behavior: auto !important; }
+
+/* Entrance for the hero copy on larger screens. Movement only, so the text is painted at once. */
+@media (min-width: 768px) and (prefers-reduced-motion: no-preference) {
+  .hero-rise {
+    animation: hero-rise 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+}
+
+@keyframes hero-rise {
+  from {
+    transform: translateY(12px);
+  }
+}
