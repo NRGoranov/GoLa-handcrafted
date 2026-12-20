@@ -44,7 +44,7 @@ export default function ProductCard({ product, summary, onView, copy, locale }: 
         />
       </button>
       <div className="flex flex-1 flex-col p-3 sm:p-5">
-        <h3 className="font-serif text-base leading-snug text-ivory sm:text-2xl">{product.name}</h3>
+        <h3 className="hyphens-auto break-words font-serif text-base leading-snug text-ivory sm:text-2xl">{product.name}</h3>
         <p className="mt-1 text-xs uppercase tracking-[0.18em] text-caramel/90">
           {formatEur(product.priceEur, locale)}
         </p>
