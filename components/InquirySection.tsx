@@ -226,7 +226,7 @@ export default function InquirySection({
           <p className="mt-4 text-sm text-mist">
             {copy.whatsappLead}{" "}
             <a
-              href="https://wa.me/359887509906"
+              href={`https://wa.me/359887509906?text=${encodeURIComponent(locale === "bg" ? "Здравейте! Пиша ви от сайта gola-handcrafted.eu." : "Hello! I am writing from gola-handcrafted.eu.")}`}
               target="_blank"
               rel="noreferrer"
               className="focus-ring underline decoration-caramel/70 underline-offset-4 hover:text-caramel"
@@ -235,7 +235,7 @@ export default function InquirySection({
             </a>{" "}
             {copy.or}{" "}
             <a
-              href="https://wa.me/359887297480"
+              href={`https://wa.me/359887297480?text=${encodeURIComponent(locale === "bg" ? "Здравейте! Пиша ви от сайта gola-handcrafted.eu." : "Hello! I am writing from gola-handcrafted.eu.")}`}
               target="_blank"
               rel="noreferrer"
               className="focus-ring underline decoration-caramel/70 underline-offset-4 hover:text-caramel"

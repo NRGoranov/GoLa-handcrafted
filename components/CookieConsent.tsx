@@ -38,16 +38,16 @@ export default function CookieConsent() {
   };
 
   return (
-    <div className="fixed right-4 top-24 z-[70] w-[min(22rem,calc(100%-2rem))] sm:right-6">
+    <div className="fixed inset-x-2 bottom-2 z-[70] sm:inset-x-auto sm:bottom-auto sm:right-6 sm:top-24 sm:w-[min(22rem,calc(100%-2rem))]">
       <section
         aria-labelledby="cookie-consent-title"
-        className="flex max-h-[min(70vh,24rem)] flex-col gap-4 overflow-y-auto rounded-2xl border border-ivory/15 bg-[#141414] p-5 shadow-luxury"
+        className="flex max-h-[min(70vh,24rem)] flex-col gap-3 overflow-y-auto rounded-2xl border border-ivory/15 bg-[#141414] p-4 shadow-luxury sm:gap-4 sm:p-5"
       >
         <div>
-          <h2 id="cookie-consent-title" className="font-serif text-2xl text-ivory">
+          <h2 id="cookie-consent-title" className="font-serif text-lg text-ivory sm:text-2xl">
             {copy.title}
           </h2>
-          <p className="mt-2 text-sm leading-relaxed text-mist">{copy.body}</p>
+          <p className="mt-1 text-xs leading-relaxed text-mist sm:mt-2 sm:text-sm">{copy.body}</p>
           <Link
             href={`/${locale}/cookies`}
             className="focus-ring mt-2 inline-flex text-sm text-caramel underline decoration-caramel/50 underline-offset-4"
@@ -55,17 +55,17 @@ export default function CookieConsent() {
             {copy.policy}
           </Link>
         </div>
-        <div className="flex flex-col gap-3 sm:flex-row">
+        <div className="flex gap-2 sm:gap-3">
           <button
             type="button"
-            className="focus-ring inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-ivory px-5 py-3 text-sm font-medium text-ink transition-[background-color,transform] duration-100 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="focus-ring inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-ivory px-3 py-2 text-xs font-medium sm:px-5 sm:py-3 sm:text-sm text-ink transition-[background-color,transform] duration-100 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
             onClick={() => choose("essential")}
           >
             {copy.reject}
           </button>
           <button
             type="button"
-            className="focus-ring inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-caramel px-5 py-3 text-sm font-medium text-ink transition-[background-color,transform] duration-100 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
+            className="focus-ring inline-flex min-h-11 flex-1 items-center justify-center rounded-full bg-caramel px-3 py-2 text-xs font-medium sm:px-5 sm:py-3 sm:text-sm text-ink transition-[background-color,transform] duration-100 ease-out active:scale-[0.97] motion-reduce:transition-none motion-reduce:active:scale-100"
             onClick={() => choose("all")}
           >
             {copy.accept}

@@ -56,7 +56,7 @@ export default function CollectionSection({
           : locale === "bg" ? "Разгледайте дървените обеци" : "Explore wooden earrings"}
       </Link>}
 
-      <div className="grid gap-6 md:grid-cols-3 md:[&>*:last-child:nth-child(3n+1)]:col-start-2">
+      <div className="grid grid-cols-2 gap-3 sm:gap-6 md:grid-cols-3 md:[&>*:last-child:nth-child(3n+1)]:col-start-2">
         {localizedProducts.map(({ cardSummary, ...product }, index) => (
           <RevealItem key={product.id} index={index}>
             <ProductCard

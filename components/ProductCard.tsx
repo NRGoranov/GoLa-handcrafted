@@ -43,15 +43,15 @@ export default function ProductCard({ product, summary, onView, copy, locale }: 
           sizes={heroSrc ? intrinsicSizesProductCard(heroSrc) : undefined}
         />
       </button>
-      <div className="flex flex-1 flex-col p-5">
-        <h3 className="font-serif text-2xl text-ivory">{product.name}</h3>
+      <div className="flex flex-1 flex-col p-3 sm:p-5">
+        <h3 className="font-serif text-base leading-snug text-ivory sm:text-2xl">{product.name}</h3>
         <p className="mt-1 text-xs uppercase tracking-[0.18em] text-caramel/90">
           {formatEur(product.priceEur, locale)}
         </p>
-        <p className="mt-3 text-sm text-mist">{summary}</p>
+        <p className="mt-3 hidden text-sm text-mist sm:block">{summary}</p>
         <button
           type="button"
-          className="focus-ring mt-5 inline-flex min-h-11 items-center justify-center rounded-full border border-caramel px-4 py-2 text-sm text-caramel transition hover:bg-caramel hover:text-ink"
+          className="focus-ring mt-auto inline-flex min-h-11 items-center justify-center rounded-full border border-caramel px-2 py-2 text-xs sm:mt-5 sm:px-4 sm:text-sm text-caramel transition hover:bg-caramel hover:text-ink"
           onClick={() => onView(product)}
         >
           {copy.viewDetails}
