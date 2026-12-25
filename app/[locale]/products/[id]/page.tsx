@@ -55,7 +55,8 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const { locale, product, copy, others } = found;
   const bg = locale === "bg";
   const chrome = legalChrome(locale);
-  // The same facts, labels and units as the product popup. Price is left out: the page shows it as a starting price.
+  // The same facts and labels as the product popup; sizes exactly as the catalogue states them, no unit or order
+  // added. Price is left out: the page shows it as a starting price.
   const details = product.details ?? [];
   const priceIds = new Set(details.filter((d) => d.binding === "price").map((d) => d.id));
   const rows = resolvePublicDetailRows({
@@ -127,8 +128,6 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
                 {rows.map((r) => (
                   <li key={r.id}>
                     <span className="text-ivory">{r.label}:</span> {r.value}
-                    {/* The unit hint only where the size is plain numbers. */}
-                    {r.hint && /\d/.test(r.value) && !/cm|см/i.test(r.value) ? <span className="text-mist"> · {r.hint}</span> : null}
                   </li>
                 ))}
               </ul>
