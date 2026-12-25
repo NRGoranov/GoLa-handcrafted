@@ -15,9 +15,9 @@ export default async function LandingPageView({ locale, id }: { locale: Locale; 
   const page = getLanding(id, locale);
   const { productRecords } = await getHomepageData(locale);
   const all = productRecords.map((r) => productRecordToProduct(r, locale));
-  // Earrings are catalogue items whose category mentions earrings; everything else maps by kind.
+  // Earrings are catalogue items in the live "jewellery" category (or one named for earrings); the rest map by kind.
   const models = all.filter((p) =>
-    id === "handbags" ? isMainCollectionHandbag(p) : id === "giftBox" ? p.productKind === "giftBox" : isCmsCatalogProduct(p) && /ear|obe|обец/i.test(p.categorySlug ?? "")
+    id === "handbags" ? isMainCollectionHandbag(p) : id === "giftBox" ? p.productKind === "giftBox" : isCmsCatalogProduct(p) && /jewel|ear|obe|обец/i.test(p.categorySlug ?? "")
   );
   const chrome = legalChrome(locale);
   const bg = locale === "bg";
