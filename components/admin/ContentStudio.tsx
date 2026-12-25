@@ -55,6 +55,17 @@ type VisitStats = {
   totalVisits: number;
   visitsToday: number;
   visitsLast7Days: number;
+  /** Last 30 days, counter-consented visitors only: event → where the visit began → count. */
+  arrivals?: Partial<Record<"visit" | "whatsapp" | "inquiry", Partial<Record<string, number>>>>;
+};
+
+const ARRIVAL_LABELS: Record<string, string> = {
+  search: "Search",
+  ai: "AI assistant",
+  social: "Social",
+  "other-site": "Other site",
+  direct: "Direct",
+  internal: "Unknown"
 };
 
 const REFRESH_MS = 30_000;
@@ -786,6 +797,17 @@ export default function ContentStudio({ storageMode }: { storageMode: string }) 
               <span className="rounded-full border border-ivory/10 px-3 py-1 text-mist">
                 7 days: <strong className="text-caramel">{stats.visitsLast7Days}</strong>
               </span>
+              {Object.entries(ARRIVAL_LABELS).map(([key, label]) => {
+                const visits = stats.arrivals?.visit?.[key] ?? 0;
+                const taps = stats.arrivals?.whatsapp?.[key] ?? 0;
+                const sent = stats.arrivals?.inquiry?.[key] ?? 0;
+                if (!visits && !taps && !sent) return null;
+                return (
+                  <span key={key} className="rounded-full border border-ivory/10 px-3 py-1 text-mist" title="Last 30 days, visitors who accepted the counter">
+                    {label}: <strong className="text-caramel">{visits}</strong> visits · {taps} WhatsApp · {sent} inquiries
+                  </span>
+                );
+              })}
               <Link
                 href="/admin/inquiries"
                 onClick={(event) => {

@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server";
+import { isArrival } from "@/lib/analytics/arrival";
+import { recordArrival } from "@/lib/analytics/arrival-store";
 import { isSmtpConfigured, sendInquiryMail } from "@/lib/mail";
 import { saveInquiry } from "@/lib/inquiries/store";
 import { allowRequest, clientRateKey } from "@/lib/http/rate-limit";
@@ -18,7 +20,7 @@ export async function POST(req: Request) {
 
   try {
     const body = (await req.json()) as Partial<
-      InquiryPayload & { inquiryType: string; locale?: string; website?: string }
+      InquiryPayload & { inquiryType: string; locale?: string; website?: string; arrival?: string }
     >;
 
     if (body.website) {
@@ -65,6 +67,9 @@ export async function POST(req: Request) {
       console.error("Inquiry was not stored and email was not sent.");
       throw new Error("Unable to send inquiry.");
     }
+
+    // Sent only by visitors who accepted the counter; an aggregate count, never stored with the inquiry.
+    if (isArrival(body.arrival)) await recordArrival("inquiry", body.arrival);
 
     return NextResponse.json({
       ok: true,

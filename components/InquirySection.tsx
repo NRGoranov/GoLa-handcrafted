@@ -1,5 +1,7 @@
 "use client";
 
+import { arrivalKind } from "@/lib/analytics/arrival";
+import { readConsentChoice } from "@/lib/legal/consent";
 import { FormEvent, useEffect, useRef, useState } from "react";
 import RevealItem from "./RevealItem";
 import SectionHeading from "./SectionHeading";
@@ -179,7 +181,9 @@ export default function InquirySection({
           location: form.location,
           preferredSize: form.preferredSize,
           locale,
-          website: form.website
+          website: form.website,
+          // Where the visit began, only with the counter accepted; counted in aggregate, not kept with the inquiry.
+          ...(readConsentChoice() === "all" ? { arrival: arrivalKind(document.referrer, window.location.hostname) } : {})
         })
       });
 
