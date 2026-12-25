@@ -9,6 +9,8 @@ import { WHATSAPP } from "@/lib/landing/pages";
 import { legalChrome, legalNav } from "@/lib/legal/copy";
 import { formatEur } from "@/lib/legal/pricing";
 import { productRecordToProduct } from "@/lib/products/map-product";
+import { resolvePublicDetailRows } from "@/lib/products/product-details";
+import { isHandbag } from "@/lib/products";
 import { productPath } from "@/lib/products/product-path";
 
 const siteUrl = "https://www.gola-handcrafted.eu";
@@ -17,9 +19,15 @@ export const revalidate = 3600;
 
 async function load(rawLocale: string, id: string) {
   if (!isLocale(rawLocale)) return null;
-  const { productRecords } = await getHomepageData(rawLocale);
+  const { productRecords, copy } = await getHomepageData(rawLocale);
   const record = productRecords.find((r) => r.id === decodeURIComponent(id));
-  return record ? { locale: rawLocale as Locale, product: productRecordToProduct(record, rawLocale) } : null;
+  if (!record) return null;
+  // Pieces from the same range: main handbags, one catalogue category, or the gift box.
+  const range = (r: typeof record) => `${r.productKind}:${(r.categorySlug ?? "").trim()}`;
+  const others = productRecords
+    .filter((r) => r.id !== record.id && range(r) === range(record))
+    .map((r) => ({ id: r.id, name: productRecordToProduct(r, rawLocale).name }));
+  return { locale: rawLocale as Locale, product: productRecordToProduct(record, rawLocale), copy, others };
 }
 
 const abs = (src: string) => (src.startsWith("http") ? src : `${siteUrl}${src}`);
@@ -44,11 +52,28 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
   const { locale: l, id } = await params;
   const found = await load(l, id);
   if (!found) notFound();
-  const { locale, product } = found;
+  const { locale, product, copy, others } = found;
   const bg = locale === "bg";
   const chrome = legalChrome(locale);
-  // Details bound to record fields (model, size, price) arrive empty here and are shown elsewhere on the page.
-  const details = (product.details ?? []).filter((d) => d.value.trim());
+  // The same facts, labels and units as the product popup. Price is left out: the page shows it as a starting price.
+  const details = product.details ?? [];
+  const priceIds = new Set(details.filter((d) => d.binding === "price").map((d) => d.id));
+  const rows = resolvePublicDetailRows({
+    details,
+    productKind: product.productKind,
+    model: isHandbag(product) ? product.model : null,
+    customizable: product.customizable,
+    displayPrice: product.priceEur,
+    displayDimensions: product.dimensions,
+    locale,
+    labels: copy.product.labels,
+    values: copy.product.values
+  }).filter((r) => r.value && !priceIds.has(r.id));
+  const photo = (src: string, i: number, extra = "") => (
+    <div key={`${src}${extra}`} className={`relative aspect-square overflow-hidden rounded-2xl bg-ink/40 ${i === 0 ? "col-span-2" : ""} ${extra}`}>
+      <CmsImage src={src} alt={i === 0 ? product.name : `${product.name}, ${i + 1}`} fill className="object-contain" sizes="(max-width: 768px) 100vw, 50vw" priority={i === 0} loading={i === 0 ? "eager" : "lazy"} />
+    </div>
+  );
   const url = `${siteUrl}${productPath(locale, product.id)}`;
   const hello = bg ? `Здравейте! Интересувам се от ${product.name}: ${url}` : `Hello! I am interested in ${product.name}: ${url}`;
   // Only what the page itself shows: name, description, photos and the listed starting price. Every piece is made to order.
@@ -85,26 +110,27 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
       <main className="container-luxury pb-20">
         <div className="grid gap-10 md:grid-cols-2">
           <div className="order-last grid grid-cols-2 gap-3 md:order-none">
-            {product.images.slice(0, 4).map((src, i) => (
-              <div key={src} className={`relative aspect-square overflow-hidden rounded-2xl bg-ink/40 ${i === 0 ? "col-span-2" : ""}`}>
-                <CmsImage src={src} alt={i === 0 ? product.name : `${product.name}, ${i + 1}`} fill className="object-contain" sizes="(max-width: 768px) 100vw, 50vw" priority={i === 0} loading={i === 0 ? "eager" : "lazy"} />
-              </div>
-            ))}
+            {/* On phones the first photo sits under the price instead. */}
+            {product.images.slice(0, 4).map((src, i) => photo(src, i, i === 0 ? "hidden md:block" : ""))}
           </div>
           <div>
             <h1 className="font-serif text-4xl text-ivory sm:text-5xl">{product.name}</h1>
             {product.priceEur > 0 ? (
               <p className="mt-4 text-lg text-caramel">{bg ? "от " : "From "}{formatEur(product.priceEur, locale)}</p>
             ) : null}
+            {product.images[0] ? <div className="mt-6 grid grid-cols-2 md:hidden">{photo(product.images[0], 0)}</div> : null}
             {product.description.split(/\n+/).map((p) => (
               <p key={p} className="mt-4 text-sm leading-relaxed text-ivory/85 sm:text-base">{p}</p>
             ))}
-            {product.dimensions ? (
-              <p className="mt-4 text-sm text-mist">{bg ? "Размери: " : "Dimensions: "}{product.dimensions}</p>
-            ) : null}
-            {details.length ? (
+            {rows.length ? (
               <ul className="mt-4 list-disc space-y-1 pl-5 text-sm text-ivory/85">
-                {details.map((d) => (<li key={d.label}><span className="text-ivory">{d.label}:</span> {d.value}</li>))}
+                {rows.map((r) => (
+                  <li key={r.id}>
+                    <span className="text-ivory">{r.label}:</span> {r.value}
+                    {/* The unit hint only where the size is plain numbers. */}
+                    {r.hint && /\d/.test(r.value) && !/cm|см/i.test(r.value) ? <span className="text-mist"> · {r.hint}</span> : null}
+                  </li>
+                ))}
               </ul>
             ) : null}
             <p className="mt-6 text-sm text-mist">{bg ? "Всяко изделие се изработва по поръчка. Цената и срокът се потвърждават след запитване." : "Every piece is made to order. Price and timing are confirmed after your inquiry."}</p>
@@ -118,6 +144,16 @@ export default async function ProductPage({ params }: { params: Promise<{ locale
             </div>
           </div>
         </div>
+        {others.length ? (
+          <nav aria-labelledby="more-models" className="mt-16 border-t border-ivory/10 pt-8">
+            <h2 id="more-models" className="font-serif text-2xl text-ivory">{bg ? "Още модели" : "More models"}</h2>
+            <ul className="mt-4 flex flex-wrap gap-x-6 gap-y-1">
+              {others.map((o) => (
+                <li key={o.id}><Link href={productPath(locale, o.id)} className={`${link} inline-flex min-h-11 items-center text-sm text-ivory/85`}>{o.name}</Link></li>
+              ))}
+            </ul>
+          </nav>
+        ) : null}
       </main>
       <footer className="container-luxury pb-12">
         <nav aria-label={chrome.navLabel} className="flex flex-wrap gap-x-5 gap-y-2 border-t border-ivory/10 pt-6 text-xs text-mist">
